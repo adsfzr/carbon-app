@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Carbon Counter</title>
+</head>
+<body>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<input type="text" id="barcode" placeholder="Scan barcode">
+<button onclick="scanItem()">Scan</button>
+
+<h2>Camera Scanner</h2>
+<div id="reader" style="width:300px;"></div>
+
+<button onclick="startScanner()">Start Camera</button>
+<button onclick="stopScanner()">Stop Camera</button>
+
+<h1>Carbon Emission Counter</h1>
+
+<input type="text" id="item" placeholder="Item name (Fan, Light)">
+<input type="number" id="watts" placeholder="Watts">
+<input type="number" id="hours" placeholder="Hours used">
+<button onclick="addItem()">Add</button>
+
+<h2>Items:</h2>
+<ul id="list"></ul>
+
+<h2>Total CO₂ Emission: <span id="total">0</span> kg</h2>
+
+<script>
+const products = {
+    "12345": { name: "Ceiling Fan", watts: 75 },
+    "67890": { name: "LED Light", watts: 10 },
+    "11111": { name: "Aircond", watts: 1000 }
+};
+
+function scanItem() {
+    let code = document.getElementById("barcode").value;
+
+    if (products[code]) {
+        document.getElementById("item").value = products[code].name;
+        document.getElementById("watts").value = products[code].watts;
+    } else {
+        alert("Unknown barcode");
+    }
+}
+
+function scanItem() {
+    let code = document.getElementById("barcode").value;
+
+    if(products[code]) {
+        document.getElementById("item").value = products[code].name;
+        document.getElementById("watts").value = products[code].watts;
+    } else {
+        alert("Product not found in database");
+    }
+}
+
+// manual start
+function startScanner() {
+    html5QrCode = new Html5Qrcode("reader");
+
+    Html5Qrcode.getCameras().then(devices => {
+        if (devices && devices.length) {
+            const cameraId = devices[0].id;
+
+            html5QrCode.start(
+                cameraId,
+                {
+                    fps: 10,
+                    qrbox: 250
+                },
+                (decodedText) => {
+                    // scanned barcode result
+                    document.getElementById("barcode").value = decodedText;
+
+                    // auto fill item + watts
+                    scanItem();
+
+                    // auto stop after scan (POS style)
+                    html5QrCode.stop();
+                }
+            );
+        }
+    }).catch(err => {
+        console.error("Camera error:", err);
+    });
+}
+
+// manual stop
+function stopScanner() {
+    if (html5QrCode) {
+        html5QrCode.stop().then(() => {
+            console.log("Camera stopped");
+        }).catch(err => {
+            console.log("Stop error:", err);
+        });
+    }
+}
+
+let total = 0;
+
+function addItem() {
+    let name = document.getElementById("item").value;
+    let watts = parseFloat(document.getElementById("watts").value);
+    let hours = parseFloat(document.getElementById("hours").value);
+
+    let kwh = (watts * hours) / 1000;
+    let co2 = kwh * 0.584;
+
+    total += co2;
+
+    document.getElementById("list").innerHTML += 
+        `<li>${name} - ${co2.toFixed(2)} kg CO₂</li>`;
+
+    document.getElementById("total").innerText = total.toFixed(2);
+}
+</script>
+
+</body>
+</html>
